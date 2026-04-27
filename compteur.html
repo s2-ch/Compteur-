@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compteur</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --card: #111;
+    --accent: #e8ff00;
+    --text: #f0f0f0;
+    --muted: #444;
+    --progress-h: 8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Noise grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+  }
+
+  .label {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .counter-wrap {
+    position: relative;
+  }
+
+  .counter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(120px, 22vw, 220px);
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: -2px;
+    transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1);
+    user-select: none;
+  }
+
+  .counter.pop {
+    transform: scale(1.07);
+  }
+
+  .slash {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 7vw, 70px);
+    color: var(--muted);
+    position: absolute;
+    bottom: 12px;
+    right: -10px;
+    transform: translateX(100%);
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    width: min(400px, 80vw);
+    height: var(--progress-h);
+    background: #1e1e1e;
+    border-radius: 99px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  /* Button */
+  .btn {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    box-shadow: 0 0 0 0 var(--accent);
+    outline: none;
+  }
+
+  .btn:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 30px rgba(232, 255, 0, 0.35);
+  }
+
+  .btn:active {
+    transform: scale(0.94);
+  }
+
+  .btn.disabled {
+    background: var(--muted);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Ripple */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(232, 255, 0, 0.25);
+    transform: scale(0);
+    animation: ripple-anim 0.5s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes ripple-anim {
+    to { transform: scale(4); opacity: 0; }
+  }
+
+  /* Fireworks on 200 */
+  .firework {
+    position: fixed;
+    pointer-events: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    z-index: 999;
+    animation: fw 0.8s ease-out forwards;
+  }
+
+  @keyframes fw {
+    0%   { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  .done-msg {
+    font-size: 13px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    height: 20px;
+  }
+
+  .done-msg.show { opacity: 1; }
+
+  /* Reset btn */
+  .reset {
+    background: transparent;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset:hover { border-color: var(--text); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+  <span class="label">Progression</span>
+
+  <div class="counter-wrap">
+    <div class="counter" id="counter">0</div>
+    <div class="slash">/ 200</div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+
+  <div class="done-msg" id="doneMsg">🎉 Objectif atteint !</div>
+
+  <button class="btn" id="btn" onclick="increment(this, event)">+1</button>
+
+  <button class="reset" onclick="reset()">Réinitialiser</button>
+</div>
+
+<script>
+  let count = 0;
+  const MAX = 200;
+
+  function increment(btn, e) {
+    if (count >= MAX) return;
+    count++;
+    update();
+    addRipple(btn, e);
+    popCounter();
+    if (count === MAX) celebrate();
+  }
+
+  function update() {
+    document.getElementById('counter').textContent = count;
+    document.getElementById('progress').style.width = (count / MAX * 100) + '%';
+    const btn = document.getElementById('btn');
+    if (count >= MAX) {
+      btn.classList.add('disabled');
+      document.getElementById('doneMsg').classList.add('show');
+    }
+  }
+
+  function popCounter() {
+    const el = document.getElementById('counter');
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    setTimeout(() => el.classList.remove('pop'), 150);
+  }
+
+  function addRipple(btn, e) {
+    const r = document.createElement('span');
+    r.className = 'ripple';
+    const rect = btn.getBoundingClientRect();
+    const size = btn.offsetWidth;
+    r.style.width = r.style.height = size + 'px';
+    r.style.left = r.style.top = '0px';
+    btn.appendChild(r);
+    setTimeout(() => r.remove(), 500);
+  }
+
+  function celebrate() {
+    const colors = ['#e8ff00','#ff4d6d','#00f5d4','#ffd60a','#ffffff'];
+    for (let i = 0; i < 60; i++) {
+      setTimeout(() => {
+        const p = document.createElement('div');
+        p.className = 'firework';
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.top = Math.random() * 100 + 'vh';
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        const angle = Math.random() * 2 * Math.PI;
+        const dist = 60 + Math.random() * 140;
+        p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        p.style.animationDuration = (0.5 + Math.random() * 0.6) + 's';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
+      }, i * 18);
+    }
+  }
+
+  function reset() {
+    count = 0;
+    document.getElementById('counter').textContent = '0';
+    document.getElementById('progress').style.width = '0%';
+    document.getElementById('btn').classList.remove('disabled');
+    document.getElementById('doneMsg').classList.remove('show');
+  }
+</script>
+</body>
+</html>
